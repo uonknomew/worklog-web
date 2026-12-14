@@ -9,15 +9,16 @@ function shiftList(host,rows) {
     l.append(f);bar.append(l);filters[key]=f;f.oninput=render
   }
   field('text','Search');field('start','From',null,'date');field('end','Until',null,'date')
-  for(const key of ['company','task','status','location'])field(key,key[0].toUpperCase()+key.slice(1),['',...new Set(rows.map(r=>r[key]).filter(Boolean).sort())])
-  field('group','Group by',['date','month','task','company','location','status'])
+  for(const key of ['company','task'])field(key,key[0].toUpperCase()+key.slice(1),['',...new Set(rows.map(r=>r[key]).filter(Boolean).sort())])
+  field('group','Group by',['date','month','task','company'])
   const duration=rs=>{let n=rs.reduce((sum,r)=>sum+r.minutes,0);return Math.floor(n/60)+'h '+n%60+'m'}
   function render(){
     const f=Object.fromEntries(Object.entries(filters).map(([k,v])=>[k,v.value]))
     const matches=rows.filter(r=>(!f.start||r.date>=f.start)&&(!f.end||r.date<=f.end)&&['company','task','location','status'].every(k=>!f[k]||r[k]===f[k])&&Object.values(r).join(' ').toLowerCase().includes(f.text.toLowerCase()))
     const groups=new Map()
     for(const r of matches){const k=f.group==='month'?r.date.slice(0,7):r[f.group]||'Unassigned';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r)}
-    el.querySelector('h2').textContent=matches.length?duration(matches)+' · '+new Set(matches.map(r=>r.date)).size+' days':'No matching shifts'
+    const days=new Set(matches.map(r=>r.date)).size
+    el.querySelector('h2').textContent=matches.length?duration(matches)+' · '+days+(days===1?' day':' days'):'No matching shifts'
     const list=el.querySelector('div');list.replaceChildren()
     const add=(parent,tag,text)=>{const a=document.createElement(tag);a.textContent=text;parent.append(a);return a}
     for(const [name,items] of [...groups].sort(([a],[b])=>['date','month'].includes(f.group)?b.localeCompare(a):a.localeCompare(b))){
@@ -26,11 +27,4 @@ function shiftList(host,rows) {
     }
   }
   render()
-}
-window.showShifts=async()=>{
-  if(!await flushSave())return
-  lifePage('shifts','Shifts',false)
-  const host=document.getElementById('main')
-  try {const response=await fetch('/api/shifts');if(!response.ok)throw Error();const rows=await response.json();if(cur==='shifts')shiftList(host,rows)}
-  catch { if(cur==='shifts')host.textContent='Unable to load shifts. Try again.' }
 }
