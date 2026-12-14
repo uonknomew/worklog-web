@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101616"><link rel="manifest" href="./app.webmanifest"><link rel="apple-touch-icon" href="icon.png"><title>Worklog</title>
+<style>body{color-scheme:dark;background:#101616;color:#effaf7;font:16px system-ui;margin:auto;max-width:980px;padding:24px 12px}form{background:#1b2826;border-radius:22px;padding:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:14px}input,button{box-sizing:border-box;width:100%;border:1px solid #ffffff25;background:#fff1;color:inherit;padding:12px;border-radius:10px;font:inherit;min-width:0}button{background:#6eedbf;color:#103627;font-weight:650}button+button{background:#fff1;color:white}p{color:#a7bdb7;font-size:14px}label{font-size:14px}label input{margin-top:7px}</style>
+<h1>Worklog<span style="color:#6eedbf">.</span></h1><p>Private on this device. Export a backup before clearing browser data.</p>
+<form id="entry"><label>Date<input type="date" name="date" required></label><label>Company<input name="company" required maxlength="80"></label><label>Task<input name="task" required maxlength="180"></label><label>Minutes<input type="number" name="minutes" min="1" max="1440" required></label><button>Log time</button><button type="button" id="backup">Export JSON</button><button type="button" id="undo">Undo last</button></form>
+<main></main><script src="shifts.js"></script><script>
+const form=document.querySelector('form'), rows=JSON.parse(localStorage.worklog||'[]')
+const now=new Date();form.elements.date.value=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,10)
+function refresh(){localStorage.worklog=JSON.stringify(rows);shiftList(document.querySelector('main'),rows);undo.disabled=!rows.length}
+form.onsubmit=e=>{e.preventDefault();const r=Object.fromEntries(new FormData(form));r.minutes=Number(r.minutes);rows.unshift(r);refresh();form.elements.minutes.value=''}
+undo.onclick=()=>{if(rows.length&&confirm('Remove your last entry?')){rows.shift();refresh()}}
+backup.onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(rows)],{type:'application/json'}));a.download='Worklog.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+refresh();if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js')
+</script></html>
